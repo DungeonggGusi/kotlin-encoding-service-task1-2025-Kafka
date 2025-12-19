@@ -8,6 +8,9 @@ import java.io.PrintStream
 import java.nio.charset.Charset
 import java.nio.file.Files
 import java.nio.file.Paths
+import org.apache.kafka.clients.producer.KafkaProducer
+import org.apache.kafka.clients.producer.ProducerRecord
+import java.util.Properties
 
 // Основная функция программы
 fun main(args: Array<String>) {
@@ -55,6 +58,31 @@ fun main(args: Array<String>) {
     val win1251Charset = Charset.forName("windows-1251")
     Files.write(Paths.get(outputPath), text.toByteArray(win1251Charset))
     ps.println("Сохранено в: $outputPath в кодировке windows-1251")
+
+    // Отправляем сообщение в Kafka
+    sendToKafka(filePath, charset.name(), outputPath)
+}
+
+// Функция для отправки сообщения в Kafka
+fun sendToKafka(originalPath: String, encoding: String, outputPath: String) {
+    val props = Properties()
+    props["bootstrap.servers"] = "localhost:9092"
+    props["key.serializer"] = "org.apache.kafka.common.serialization.StringSerializer"
+    props["value.serializer"] = "org.apache.kafka.common.serialization.StringSerializer"
+
+    val producer = KafkaProducer<String, String>(props)
+    val topic = "encoding-results"
+    val message = "Файл обработан: $originalPath, кодировка: $encoding, сохранено в: $outputPath"
+
+    try {
+        val record = ProducerRecord<String, String>(topic, message)
+        producer.send(record).get() // Синхронная отправка для простоты
+        println("Сообщение отправлено в Kafka топик '$topic'")
+    } catch (e: Exception) {
+        println("Ошибка при отправке в Kafka: ${e.message}")
+    } finally {
+        producer.close()
+    }
 }
 
 // Функция для определения кодировки файла

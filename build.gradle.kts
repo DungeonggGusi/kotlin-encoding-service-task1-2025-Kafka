@@ -13,6 +13,7 @@ repositories {
 dependencies {
     testImplementation(kotlin("test"))
     implementation("com.github.albfernandez:juniversalchardet:2.4.0")
+    implementation("org.apache.kafka:kafka-clients:3.6.1")
 }
 
 tasks.test {
